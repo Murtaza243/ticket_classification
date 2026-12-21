@@ -1,0 +1,5 @@
+pandas
+huggingface_hub
+scikit-learn>=1.10
+matplotlib
+joblib
