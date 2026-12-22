@@ -1,0 +1,7 @@
+{
+  "model": "distilbert",
+  "accuracy": 0.439,
+  "f1_score": 0.312,
+  "f1_score_de": 0.295,
+  "f1_score_en": 0.325
+}

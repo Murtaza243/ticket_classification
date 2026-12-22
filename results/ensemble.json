@@ -1,0 +1,8 @@
+{
+  "model": "ensemble",
+  "accuracy": 0.398,
+  "macro_f1": 0.368,
+  "macro_f1_de": 0.394,
+  "macro_f1_en": 0.346,
+  "top3_accuracy": 0.76
+}
