@@ -5,7 +5,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
-from sklearn.metrics import (ConfusionMatrixDisplay, accuracy_score, classification_report, f1_score)
+from sklearn.metrics import (ConfusionMatrixDisplay, accuracy_score, classification_report, f1_score, top_k_accuracy_score)
 
 def load_split(name):
     """
@@ -26,13 +26,15 @@ def load_split(name):
     connection.close()
     return table
 
-def evaluate(name, test, predicted):
+def evaluate(name, test, predicted, probabilities=None, labels=None):
     """
-    Evaluate model predictions, save metrics, confusion matrix, and errors.
+    Evaluate model predictions, save probabilities, and write metrics, confusion matrix, and errors.
     Input:
-        name: model name string
-        test: pandas table with department and language columns
-        predicted: sequence or series of predicted departments
+        name: model name
+        test table
+        predicted labels 
+        probabilities 
+        class labels
     Output:
         None
     """
@@ -41,34 +43,39 @@ def evaluate(name, test, predicted):
     correct = test["department"]
     predicted = pd.Series(list(predicted), index=test.index)
 
-    # Main Scores, overall and per language
+    # Main scores, overall and per language
     scores = {
-        "model" : name,
-        "accuracy" : round(accuracy_score(correct, predicted), 3),
-        "f1_score" : round(f1_score(correct, predicted, average="macro"), 3),
+        "model": name,
+        "accuracy": round(accuracy_score(correct, predicted), 3),
+        "macro_f1": round(f1_score(correct, predicted, average="macro"), 3),
     }
     for language in ["de", "en"]:
         rows = test["language"] == language
-        scores[f"f1_score_{language}"] = round(f1_score(correct[rows], predicted[rows], average="macro"), 3)
+        scores[f"macro_f1_{language}"] = round(
+            f1_score(correct[rows], predicted[rows], average="macro"), 3)
+
+    # Is the right department among the three best suggestions
+    if probabilities is not None:
+        scores["top3_accuracy"] = round(
+            top_k_accuracy_score(correct, probabilities, k=3, labels=labels), 3)
+        pd.DataFrame(probabilities, columns=labels).to_csv(
+            folder / f"{name}_probabilities.csv", index=False)
     (folder / f"{name}.json").write_text(json.dumps(scores, indent=2), encoding="utf-8")
     print(scores)
 
-    # Score per department
+    # Scores per department
     print(classification_report(correct, predicted, zero_division=0))
 
-    # Plot conf matirx
-    figure, axes = plt.subplots(figsize=(10, 8))
-    ConfusionMatrixDisplay.from_predictions(correct,
-                                            predicted,
-                                            normalize="true",
-                                            values_format=".2f",
-                                            xticks_rotation=60,
-                                            colorbar=False,
-                                            ax=axes)
+    # Plot: which departments get mixed up
+    figure, axes = plt.subplots(figsize=(9, 8))
+    ConfusionMatrixDisplay.from_predictions(
+        correct, predicted, normalize="true", values_format=".2f",
+        xticks_rotation=60, colorbar=False, ax=axes)
     axes.set_title(name)
     figure.tight_layout()
     figure.savefig(folder / f"{name}_confusion.png", dpi=150)
 
-    # Save the wrong prediction in csv file
+    # Wrong predictions, so you can read them
     errors = test.assign(predicted=predicted)
-    errors[errors["department"] != errors["predicted"]].to_csv(folder / f"{name}_errors.csv", index=False)
+    errors[errors["department"] != errors["predicted"]].to_csv(
+        folder / f"{name}_errors.csv", index=False)

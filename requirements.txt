@@ -3,3 +3,11 @@ huggingface_hub
 scikit-learn>=1.10
 matplotlib
 joblib
+torch
+transformers
+datasets
+accelerate
+sentencepiece
+fastapi
+uvicorn
+httpx

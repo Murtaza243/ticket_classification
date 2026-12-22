@@ -1,7 +1,8 @@
 {
   "model": "baseline",
-  "accuracy": 0.584,
-  "f1_score": 0.584,
-  "f1_score_de": 0.434,
-  "f1_score_en": 0.683
+  "accuracy": 0.386,
+  "macro_f1": 0.327,
+  "macro_f1_de": 0.348,
+  "macro_f1_en": 0.311,
+  "top3_accuracy": 0.728
 }
